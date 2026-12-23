@@ -4,7 +4,7 @@ export type EmployeeRole = 'engineer' | 'designer' | 'marketer' | 'sales' | 'ops
 
 export type ProductFocus = 'features' | 'bugs' | 'ux';
 
-export type GameTab = 'overview' | 'team' | 'products' | 'market' | 'funding' | 'story';
+export type GameTab = 'overview' | 'team' | 'products' | 'market' | 'funding' | 'story' | 'missions';
 
 export type EndingType = 'ipo' | 'acquisition' | 'bootstrap' | 'early_exit' | 'bankrupt';
 
@@ -53,6 +53,10 @@ export interface EmployeeTrait {
   value: number;
 }
 
+export type WorkKind = 'build' | 'qa' | 'outreach' | 'care' | 'recovery';
+export interface WorkAssignment { kind: WorkKind; productId?: string; progress: number; assignedWeek: number; lastWorkedWeek?: number; }
+export interface WorkLogEntry { id: string; employeeName: string; kind: WorkKind; week: number; summary: string; }
+
 export interface Employee {
   id: string;
   name: string;
@@ -66,6 +70,8 @@ export interface Employee {
   hiredWeek: number;
   isStoryCharacter?: boolean;
   avatarHue: string;
+  assignment?: WorkAssignment;
+  lastCheckInWeek?: number;
 }
 
 export interface Product {
@@ -303,6 +309,9 @@ export interface GameState {
   storyFlags: string[];
   triggeredEventIds: string[];
   unlockedAchievementIds: string[];
+  completedWorkCount: number;
+  claimedMissionIds: string[];
+  workLog: WorkLogEntry[];
   pendingEvent: StoryEvent | null;
   storyLog: StoryLogEntry[];
 

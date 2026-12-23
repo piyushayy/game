@@ -13,6 +13,8 @@ interface DashboardViewProps {
   onTakeGig: (gigId: string) => void;
   onStepWeek: () => void;
   positionRef: MutableRefObject<OfficePosition>;
+  onInteractEmployee:(id:string)=>void;
+  dialogOpen:boolean;
 }
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
@@ -22,12 +24,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
   onTakeGig,
   onStepWeek,
   positionRef,
+  onInteractEmployee,
+  dialogOpen,
 }) => {
   const office = getOffice(state.officeTier);
 
   return (
     <div className="space-y-5">
-      <OfficeScene state={state} positionRef={positionRef} onHustle={onHustle} onTakeGig={onTakeGig} onNavigate={onNavigate} onStepWeek={onStepWeek} />
+      <OfficeScene state={state} positionRef={positionRef} onHustle={onHustle} onTakeGig={onTakeGig} onNavigate={onNavigate} onStepWeek={onStepWeek} onInteractEmployee={onInteractEmployee} dialogOpen={dialogOpen} />
 
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">

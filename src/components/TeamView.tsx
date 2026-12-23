@@ -1,6 +1,7 @@
 import React from 'react';
 import { Coffee, Gift, GraduationCap, RefreshCw, Trash2, UserPlus, Users } from 'lucide-react';
 import { ROLE_META } from '../game/data';
+import { WORK } from '../game/activity';
 import { getOffice } from '../game/engine';
 import { formatINR } from '../game/format';
 import type { GameState } from '../game/types';
@@ -8,6 +9,7 @@ import type { GameState } from '../game/types';
 interface TeamViewProps {
   state: GameState;
   onHire: (candidateId: string) => void;
+  onInteractEmployee:(id:string)=>void;
   onEmployeeAction: (empId: string, action: 'bonus' | 'train' | 'rest' | 'fire') => void;
   onReroll: () => void;
   onGoUpgrade: () => void;
@@ -16,6 +18,7 @@ interface TeamViewProps {
 export const TeamView: React.FC<TeamViewProps> = ({
   state,
   onHire,
+  onInteractEmployee,
   onEmployeeAction,
   onReroll,
   onGoUpgrade,
@@ -123,6 +126,7 @@ export const TeamView: React.FC<TeamViewProps> = ({
                     ))}
                   </div>
 
+                  <button type="button" onClick={()=>onInteractEmployee(emp.id)} className="mt-3 w-full flex items-center justify-between px-3 py-2.5 border border-indigo-200 bg-indigo-50 rounded-lg text-xs font-bold text-indigo-800 hover:bg-indigo-100"><span>{emp.assignment?`${WORK[emp.assignment.kind].label} · ${Math.floor(emp.assignment.progress)}%`:'Talk & assign work'}</span><span aria-hidden="true">→</span></button>
                   <div className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap gap-1.5">
                     <button
                       onClick={() => onEmployeeAction(emp.id, 'bonus')}
@@ -138,9 +142,10 @@ export const TeamView: React.FC<TeamViewProps> = ({
                     </button>
                     <button
                       onClick={() => onEmployeeAction(emp.id, 'rest')}
+                      disabled={Boolean(emp.assignment)}
                       className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-[11px] font-semibold transition cursor-pointer"
                     >
-                      <Coffee className="w-3 h-3" /> Rest
+                      <Coffee className="w-3 h-3" /> Recovery week
                     </button>
                     <button
                       onClick={() => onEmployeeAction(emp.id, 'fire')}

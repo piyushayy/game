@@ -1,4 +1,4 @@
-import { HEIGHT, WIDTH, type OfficeMap, type Point, type Rect, type Station } from './map';
+import { HEIGHT, WIDTH, employeePoint, isEmployeeTarget, type OfficeMap, type Point, type Rect, type Station, type InteractionTarget } from './map';
 import type { Employee, GameState } from '../types';
 
 type Ctx = CanvasRenderingContext2D;
@@ -55,7 +55,7 @@ function drawProp(c:Ctx,prop:OfficeMap['props'][number]){
   else{rect(c,x+5,y+4,w-10,10,'#83a5a2');rect(c,x+7,y+16,w-14,15,'#7f9894');rect(c,x+w/2,y+16,2,15,'#537a7a');rect(c,x+4,y+15,5,19,'#39565c');rect(c,x+w-9,y+15,5,19,'#39565c');}
 }
 
-export function renderRoom(c:Ctx,map:OfficeMap,state:GameState,p:Point,path:Point[],near:Station|undefined,t:number,walking:boolean,face:number){
+export function renderRoom(c:Ctx,map:OfficeMap,state:GameState,p:Point,path:Point[],near:InteractionTarget|undefined,t:number,walking:boolean,face:number){
   const pal=palettes[map.tier];
   rect(c,0,0,WIDTH,HEIGHT,'#242e40');
   rect(c,12,10,616,356,pal.trim);rect(c,17,15,606,58,pal.wall);rect(c,17,15,606,5,pal.wallLight);
@@ -85,17 +85,17 @@ export function renderRoom(c:Ctx,map:OfficeMap,state:GameState,p:Point,path:Poin
   });
   // Explicit route dots keep click-to-move feedback visible.
   path.filter((_,i)=>i%3===0).forEach(q=>rect(c,q.x-1,q.y-1,3,3,'#f9e3a980'));
-  const actors:{p:Point;emp?:Employee;index:number}[]=state.employees.slice(0,map.desks.length).map((emp,i)=>({emp,index:i,p:{x:map.desks[i].x+map.desks[i].w/2,y:map.desks[i].y+15}}));
+  const actors:{p:Point;emp?:Employee;index:number}[]=state.employees.slice(0,map.desks.length).map((emp,i)=>({emp,index:i,p:employeePoint(map,i)}));
   const overflow=state.employees.slice(map.desks.length);
-  overflow.slice(0,4).forEach((emp,i)=>actors.push({emp,index:map.desks.length+i,p:{x:155+i*22,y:289}}));
+  overflow.slice(0,4).forEach((emp,i)=>actors.push({emp,index:map.desks.length+i,p:employeePoint(map,map.desks.length+i)}));
   if(overflow.length)label(c,`+${overflow.length} temporary staff`,235,298,'#f5d29d',10);
   actors.push({p,index:-1});actors.sort((a,b)=>a.p.y-b.p.y);
   const skins=['#d8a06f','#ba805e','#e8b98d','#a97053'];
   for(const a of actors){
     if(!a.emp){person(c,a.p,'#f4ba69',t,walking,face,'#d8a06f',true);}
-    else{const bob=Math.floor((t+a.index*180)/500)%2;person(c,{x:a.p.x,y:a.p.y-bob},a.emp.avatarHue,t,false,1,skins[a.index%skins.length]);if(a.emp.morale<40)rect(c,a.p.x-2,a.p.y-31,4,3,'#f3978b');}
+    else{const bob=Math.floor((t+a.index*180)/500)%2;person(c,{x:a.p.x,y:a.p.y-bob},a.emp.avatarHue,t,false,1,skins[a.index%skins.length]);if(a.emp.assignment){const task=a.emp.assignment;rect(c,a.p.x-11,a.p.y-33,22,4,ink);rect(c,a.p.x-10,a.p.y-32,Math.max(1,20*task.progress/100),2,task.kind==='recovery'?'#e9bb7a':a.emp.energy<25?'#e88d7e':'#8ee4b2');}else if(a.emp.morale<40)rect(c,a.p.x-2,a.p.y-31,4,3,'#f3978b');}
   }
   // Proximity feedback and station selection indication.
-  if(near){const {x,y,w,h}=near.rect;c.strokeStyle='#ffe5a0';c.lineWidth=2;c.strokeRect(x-3,y-3,w+6,h+6);rect(c,near.approach.x-8,near.approach.y+12,16,13,ink);label(c,'E',near.approach.x,near.approach.y+19,'#ffe5a0',11);}
+  if(near){const {x,y,w,h}=near.rect;c.strokeStyle='#ffe5a0';c.lineWidth=2;c.strokeRect(x-3,y-3,w+6,h+6);rect(c,near.approach.x-8,near.approach.y+12,16,13,ink);label(c,'E',near.approach.x,near.approach.y+19,'#ffe5a0',11);if(isEmployeeTarget(near)){const name=near.name.split(' ')[0].slice(0,14);rect(c,near.point.x-name.length*3-4,near.point.y-49,name.length*6+8,12,ink);label(c,name,near.point.x,near.point.y-43,'#fff0ba',10);}}
   rect(c,0,366,WIDTH,10,'#20283b');
 }

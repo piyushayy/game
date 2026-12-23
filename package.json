@@ -1,13 +1,13 @@
 {
   "name": "startup-tycoon",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "test": "node --test tests/game.test.mjs",
+    "test": "node --test tests/game.test.mjs tests/activity.test.mjs",
     "test:browser": "node tests/browser-smoke.mjs"
   },
   "dependencies": {

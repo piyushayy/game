@@ -48,3 +48,17 @@ All five HQ tiers feature capacity-specific desks, distinct pixel palettes and o
 This is a playable single-player web vertical slice, not a shipped commercial game. The original management views remain available. It uses local browser saves, original procedural pixel artwork, and no external game engine. No Git remote is configured in this workspace. Full multi-act balance, playtesting across device/browser combinations, and a deployment workflow remain future work.
 
 Optional browser smoke test (requires desktop Chrome and a running Vite server at `http://127.0.0.1:5173/`): `npm run test:browser`. Set `CHROME_PATH` if Chrome is installed elsewhere. The development environment used for this implementation blocked localhost browser connections, so this optional browser test was not successfully completed; the production build and automated logic/renderer tests were run locally.
+
+## Stage 2 — Staff and missions (v1.1.0)
+
+- Walk up to an employee or click their avatar/employee shortcut; press **E** to talk. The team screen also offers a conversation button. The simulation pauses while the conversation is open.
+- Assign build, quality, outreach, customer care or a paid recovery week. Product-specific assignments use your chosen target product. Productive assignments reduce the employee's routine contribution to 50% and cost energy each week. Specialties improve work speed. Tasks complete on the weekly simulation clock and have real product/team effects.
+- Talk to an employee once per week for 4 founder energy to improve morale and loyalty. Recovery takes a full simulated week instead of refilling energy instantly.
+- Visit the mission board at the bottom-right of the office, or Missions in the navigation. Claim completed milestones for one-time cash grants. The work history records completed assignments.
+- Existing browser saves migrate automatically. Mission claims, ongoing work and check-ins persist with the saved company.
+
+### Windows quick start
+
+Double-click `Play-Startup-Tycoon.bat` in the project folder. It starts Vite, opens the game in your default browser and installs dependencies only if missing. Keep the terminal open while playing. Node.js LTS and npm are required. Alternatively, run `npm ci` (first run) and `npm run dev -- --open` in the project folder. If port 5173 is occupied, use the actual URL printed by Vite.
+
+The source repository is https://github.com/piyushayy/game. For a separate checkout, use `git clone https://github.com/piyushayy/game.git` and launch from that folder. Your save belongs to the browser and the exact local URL, so use the same address each time to keep progress.

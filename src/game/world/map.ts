@@ -20,7 +20,7 @@ export function makeOfficeMap(tier: number): OfficeMap {
     station('growth', 'Marketing', 'Open market', '#e898bb', 394, 90, 92, 38),
     station('funding', 'Investor desk', 'Funding & office', '#b3a4ef', 514, 90, 92, 38),
     station('rest', t === 0 ? 'Bed / rest' : 'Break room', 'Advance one week', '#edb879', 34, 308, 100, 34, true),
-    station('story', 'Noticeboard', 'Read story log', '#9bd4de', 506, 308, 100, 34, true),
+    station('story', 'Mission board', 'Open missions', '#9bd4de', 506, 308, 100, 34, true),
   ];
   const desks: Rect[] = [];
   const capacity = [2, 5, 10, 18, 30][t];
@@ -83,4 +83,27 @@ export function findPath(map:OfficeMap,from:Point,to:Point): Point[] {
   while(cursor!==start){path.push(points[cursor]);cursor=prev[cursor];}
   path.push(points[start]);path.reverse();
   return path;
+}
+
+export type EmployeeTarget = { id: string; employeeId: string; name: string; point: Point; rect: Rect; approach: Point };
+export type InteractionTarget = Station | EmployeeTarget;
+export const isEmployeeTarget=(target:InteractionTarget):target is EmployeeTarget=>'employeeId' in target;
+export function employeePoint(map:OfficeMap,index:number):Point {
+  const d=map.desks[index];return d?{x:d.x+d.w/2,y:d.y+15}:{x:155+(index-map.desks.length)*22,y:289};
+}
+// Each seated worker has an interaction point in a clear aisle rather than inside their desk.
+export function employeeTargets(map:OfficeMap,employees:ReadonlyArray<{id:string;name:string}>):EmployeeTarget[] {
+  return employees.slice(0,map.desks.length+4).flatMap((emp,index)=>{
+    const point=employeePoint(map,index),d=map.desks[index];
+    const options=d?[{x:d.x-11,y:d.y+7},{x:d.x+d.w+11,y:d.y+7},{x:point.x,y:d.y-12},{x:point.x,y:d.y+d.h+12}]:[{x:point.x,y:point.y+12},{x:point.x-15,y:point.y},{x:point.x+15,y:point.y}];
+    const approach=options.find(p=>canWalk(map,p)&&findPath(map,map.spawn,p).length>0);
+    if(!approach)return [];
+    return [{id:`npc:${emp.id}`,employeeId:emp.id,name:emp.name,point,approach,rect:{x:point.x-10,y:point.y-30,w:20,h:34}}];
+  });
+}
+export function nearestTarget(map:OfficeMap,staff:EmployeeTarget[],point:Point):InteractionTarget|undefined {
+  return [...staff,...map.stations].filter(t=>distance(t.approach,point)<24).sort((a,b)=>distance(a.approach,point)-distance(b.approach,point))[0];
+}
+export function targetAt(map:OfficeMap,staff:EmployeeTarget[],point:Point):InteractionTarget|undefined {
+  return [...staff].reverse().find(s=>point.x>=s.rect.x-2&&point.x<=s.rect.x+s.rect.w+2&&point.y>=s.rect.y-2&&point.y<=s.rect.y+s.rect.h+2)||stationAt(map,point);
 }

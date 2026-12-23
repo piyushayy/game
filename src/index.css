@@ -129,3 +129,9 @@
 @media(max-width:800px){.game-hq-header{padding:12px;}.game-hq-header h2{font-size:18px;}.game-hq-stats{gap:9px;}.game-objective{padding:10px 12px;}.game-key-hint{display:none;}.game-stations{grid-template-columns:repeat(4,minmax(0,1fr));}.game-dpad{display:flex;}.game-status{min-height:45px;}.game-status-main strong{font-size:11px;}}
 @media(pointer:coarse){.game-dpad{display:flex;}.game-key-hint{display:none;}}
 @media(max-width:420px){.game-hq-header{align-items:flex-start;flex-direction:column;gap:9px;}.game-hq-stats{width:100%;justify-content:space-between;}.game-objective-progress{min-width:72px;}.game-station{font-size:10px;}.game-station svg{width:14px;height:14px;}}
+
+/* Employee shortcuts and mission-ready office states */
+.game-staff{display:flex;gap:8px;padding:0 10px 10px;overflow-x:auto;scrollbar-width:thin;}
+.game-staff-item{display:flex;align-items:center;gap:9px;flex-shrink:0;max-width:185px;text-align:left;padding:8px 10px;border:1px solid #485664;border-radius:6px;background:#273845;color:#e4e9e4;cursor:pointer;}
+.game-staff-item:hover,.game-staff-item.active{background:#40515d;border-color:#a6d7b0;}.game-staff-item:disabled{opacity:.45;cursor:not-allowed;}
+.game-staff-item strong,.game-staff-item small{display:block;max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.game-staff-item strong{font-size:11px;}.game-staff-item small{font-size:10px;color:#aebfc6;}.game-avatar-dot{width:12px;height:12px;flex-shrink:0;border:2px solid #0e1922;border-radius:3px;}

@@ -13,6 +13,7 @@ import {
   UNICORN_TARGET,
 } from './data';
 import { clamp, formatINR } from './format';
+import { advanceAssignments, assignEmployeeWork, routineFactor } from './activity';
 import { findNewAchievements } from './achievements';
 import { pickNextStoryEvent, STORY_EVENTS } from './story';
 import type {
@@ -164,6 +165,9 @@ export function createNewGame(companyName: string, founderName: string, sectorId
     storyFlags: [],
     triggeredEventIds: [],
     unlockedAchievementIds: [],
+    completedWorkCount: 0,
+    claimedMissionIds: [],
+    workLog: [],
     pendingEvent: null,
     storyLog: [],
 
@@ -314,7 +318,8 @@ export function advanceWeek(prev: GameState): GameState {
     const moodFactor = 0.55 + (emp.morale / 100) * 0.45;
     const energyFactor = 0.5 + (emp.energy / 100) * 0.5;
     const speedTrait = emp.trait.effect === 'speed' ? 1 + emp.trait.value : 1;
-    const eff = emp.skill * moodFactor * energyFactor * speedTrait;
+    const routine = routineFactor(emp);
+    const eff = emp.skill * moodFactor * energyFactor * speedTrait * routine;
 
     if (emp.role === 'engineer') engPower += eff * 0.55;
     if (emp.role === 'designer') desPower += eff * 0.52;
@@ -322,19 +327,21 @@ export function advanceWeek(prev: GameState): GameState {
     if (emp.role === 'sales') salesPower += eff * 0.52;
     if (emp.role === 'ops') opsPower += eff * 0.45;
 
-    if (emp.trait.effect === 'frugal') frugalBonus += emp.trait.value;
-    if (emp.trait.effect === 'morale') traitMoraleLift += emp.trait.value;
-    if (emp.trait.effect === 'growth') traitGrowthBonus += emp.trait.value;
-    if (emp.trait.effect === 'quality') traitQualityBonus += emp.trait.value;
-    if (emp.trait.effect === 'sales') traitSalesBonus += emp.trait.value;
+    if (emp.trait.effect === 'frugal') frugalBonus += emp.trait.value * routine;
+    if (emp.trait.effect === 'morale') traitMoraleLift += emp.trait.value * routine;
+    if (emp.trait.effect === 'growth') traitGrowthBonus += emp.trait.value * routine;
+    if (emp.trait.effect === 'quality') traitQualityBonus += emp.trait.value * routine;
+    if (emp.trait.effect === 'sales') traitSalesBonus += emp.trait.value * routine;
 
     // Drain energy mildly; recover morale with office tier & ops
     const energyDrain = emp.trait.effect === 'energy' ? 2.4 : 3.2;
-    emp.energy = clamp(emp.energy - energyDrain + opsPower * 0.03 + office.tier * 0.35, 18, 100);
+    emp.energy = clamp(emp.energy - (emp.assignment?.kind === 'recovery' ? 0 : energyDrain) + opsPower * 0.03 + office.tier * 0.35, emp.assignment ? 0 : 18, 100);
     const targetMorale = 58 + office.moraleBonus + (hasResearch('esop_pool') ? 10 : 0) + opsPower * 0.14;
     emp.morale = clamp(emp.morale + (targetMorale - emp.morale) * 0.08 + traitMoraleLift * 0.25, 12, 100);
     emp.loyalty = clamp(emp.loyalty + (emp.morale > 68 ? 0.6 : emp.morale < 42 ? -1.4 : 0), hasResearch('esop_pool') ? 45 : 10, 100);
   }
+
+  state = advanceAssignments(state);
 
   // Founder gentle energy recovery
   state.founderEnergy = clamp(state.founderEnergy + 9, 0, 100);
@@ -823,13 +830,7 @@ export function employeeAction(state: GameState, empId: string, action: 'bonus' 
     };
   }
 
-  if (action === 'rest') {
-    return {
-      ...state,
-      employees: state.employees.map((e) => (e.id === empId ? { ...e, energy: clamp(e.energy + 30, 0, 100), morale: clamp(e.morale + 8, 0, 100) } : e)),
-      toast: { id: uid('toast'), text: `${emp.name} took a restful long weekend.`, tone: 'info' },
-    };
-  }
+  if (action === 'rest') return assignEmployeeWork(state, empId, 'recovery');
 
   // fire
   const severance = emp.salaryPerWeek;

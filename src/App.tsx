@@ -4,12 +4,16 @@ import {
   Landmark,
   Layers,
   LayoutDashboard,
+  ListChecks,
   Sparkles,
   Swords,
   Users,
   X,
 } from 'lucide-react';
 import { playSfx } from './game/audio';
+import { assignEmployeeWork, cancelEmployeeWork, checkInEmployee, claimMission } from './game/activity';
+import { EmployeeDialog } from './components/EmployeeDialog';
+import { MissionsView } from './components/MissionsView';
 import {
   acceptFundingOffer,
   advanceWeek,
@@ -50,6 +54,7 @@ const NAV_ITEMS: Array<{ id: GameTab; label: string; icon: React.ComponentType<{
   { id: 'products', label: 'Products & R&D', icon: Layers },
   { id: 'market', label: 'Market & Rivals', icon: Swords },
   { id: 'funding', label: 'Funding & HQ', icon: Landmark },
+  { id: 'missions', label: 'Missions', icon: ListChecks },
   { id: 'story', label: 'Story Log', icon: BookOpen },
 ];
 
@@ -60,7 +65,10 @@ export default function App() {
   const stateRef = useRef<GameState | null>(null);
   const officePositionRef = useRef<OfficePosition>(null);
   const shellRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (shellRef.current) shellRef.current.inert = Boolean(state?.pendingEvent || state?.ending); }, [Boolean(state?.pendingEvent), Boolean(state?.ending)]);
+  const [employeeId,setEmployeeId] = useState<string|null>(null);
+  const selectedEmployee = state?.employees.find(e=>e.id===employeeId);
+  const employeeOpen=Boolean(selectedEmployee&&!state?.pendingEvent&&!state?.ending);
+  useEffect(() => { if (shellRef.current) shellRef.current.inert = Boolean(state?.pendingEvent || state?.ending || employeeOpen); }, [Boolean(state?.pendingEvent), Boolean(state?.ending), employeeOpen]);
   const replaceState = (next: GameState | null) => { stateRef.current = next; setState(next); };
 
   // Single transaction per user action, including in React Strict Mode.
@@ -75,6 +83,7 @@ export default function App() {
     if (autosave) saveGame(next);
   };
 
+  const openEmployee=(id:string)=>{const current=stateRef.current;if(!current||current.pendingEvent||current.ending||!current.employees.some(e=>e.id===id))return;commit(p=>({...p,speed:0}));setEmployeeId(id);};
   const stepWeek = (manual = true) => commit(advanceWeek, (prev,next) => {
     if (next.pendingEvent && !prev.pendingEvent) return next.pendingEvent.isUrgent ? 'crisis' : 'event';
     if (next.ending && !prev.ending) return next.ending.type === 'bankrupt' ? 'bad' : 'fanfare';
@@ -97,19 +106,19 @@ export default function App() {
 
   // Simulation tick timer
   useEffect(() => {
-    if (!state || !state.started || state.speed === 0 || state.pendingEvent || state.ending) return;
+    if (!state || !state.started || state.speed === 0 || state.pendingEvent || state.ending || employeeOpen) return;
     const ms = state.speed === 1 ? 3000 : state.speed === 2 ? 1500 : 750;
     const timer = window.setInterval(() => {
       const current = stateRef.current;
       if (current && current.speed > 0 && !current.pendingEvent && !current.ending) stepWeek(false);
     }, ms);
     return () => window.clearInterval(timer);
-  }, [state?.started, state?.speed, Boolean(state?.pendingEvent), Boolean(state?.ending)]);
+  }, [state?.started, state?.speed, Boolean(state?.pendingEvent), Boolean(state?.ending), employeeOpen]);
 
   // Spacebar pause/resume shortcut
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!state?.started || state.pendingEvent || state.ending) return;
+      if (!state?.started || state.pendingEvent || state.ending || employeeOpen) return;
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement || e.target instanceof HTMLButtonElement || e.target instanceof HTMLSelectElement || e.repeat) return;
       if (e.code === 'Space') {
         e.preventDefault();
@@ -118,7 +127,7 @@ export default function App() {
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [state?.started, Boolean(state?.pendingEvent), Boolean(state?.ending)]);
+  }, [state?.started, Boolean(state?.pendingEvent), Boolean(state?.ending), employeeOpen]);
 
   const handleStart = (companyName: string, founderName: string, sectorId: SectorId) => {
     if (hasSavedGame() && !window.confirm("Start a new company? This will replace your current saved run.")) return;
@@ -126,6 +135,7 @@ export default function App() {
     saveGame(fresh);
     setSaveExists(true);
     officePositionRef.current = null;
+    setEmployeeId(null);
     replaceState(fresh);
     playSfx('event', true);
   };
@@ -135,6 +145,7 @@ export default function App() {
     if (!raw) return;
     const restored = hydrateSavedState(raw);
     officePositionRef.current = null;
+    setEmployeeId(null);
     replaceState(restored);
     playSfx('click', restored.soundEnabled);
   };
@@ -144,6 +155,7 @@ export default function App() {
     clearSavedGame();
     setSaveExists(false);
     officePositionRef.current = null;
+    setEmployeeId(null);
     replaceState(null);
   };
 
@@ -234,6 +246,8 @@ export default function App() {
               state={state}
               positionRef={officePositionRef}
               onStepWeek={stepWeek}
+              onInteractEmployee={openEmployee}
+              dialogOpen={employeeOpen}
               onHustle={() => commit((p) => hustleFounderSprint(p), 'coin', true)}
               onNavigate={(tab) => commit((p) => ({ ...p, activeTab: tab }), 'click')}
               onTakeGig={(id) => commit((p) => takeGig(p, id), 'coin', true)}
@@ -243,6 +257,7 @@ export default function App() {
           {state.activeTab === 'team' && (
             <TeamView
               state={state}
+              onInteractEmployee={openEmployee}
               onHire={(id) => commit((p) => hireEmployee(p, id), 'hire', true)}
               onEmployeeAction={(id, action) => commit((p) => employeeAction(p, id, action), action === 'fire' ? 'bad' : 'click', true)}
               onReroll={() => commit((p) => rerollCandidates(p), 'click')}
@@ -280,6 +295,7 @@ export default function App() {
             />
           )}
 
+          {state.activeTab === 'missions' && <MissionsView state={state} onClaim={id=>commit(p=>claimMission(p,id),'coin')} />}
           {state.activeTab === 'story' && <StoryLogView state={state} />}
         </main>
       </div>
@@ -325,6 +341,8 @@ export default function App() {
         </div>
       )}
 
+      {employeeOpen&&selectedEmployee&&<EmployeeDialog key={selectedEmployee.id} state={state} employee={selectedEmployee} onClose={()=>setEmployeeId(null)} onAssign={(kind,productId)=>commit(p=>assignEmployeeWork(p,selectedEmployee.id,kind,productId),'click')} onCancel={()=>commit(p=>cancelEmployeeWork(p,selectedEmployee.id),'click')} onCheckIn={()=>commit(p=>checkInEmployee(p,selectedEmployee.id),'click')}/>}
+
       {/* Story Decision Modal */}
       {state.pendingEvent && (
         <EventModal
@@ -343,6 +361,7 @@ export default function App() {
             clearSavedGame();
             setSaveExists(false);
             officePositionRef.current = null;
+            setEmployeeId(null);
             replaceState(null);
           }}
         />
